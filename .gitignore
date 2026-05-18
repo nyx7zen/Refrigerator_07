@@ -1,0 +1,14 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local editor/system files
+.vscode/
+.idea/
+Desktop.ini
+Thumbs.db
+
+# Python runtime files
+__pycache__/
+*.pyc

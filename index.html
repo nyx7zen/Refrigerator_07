@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>냉장고 재료 인식</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Arial, "Noto Sans KR", sans-serif;
+      line-height: 1.5;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px;
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: #4b5563;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    input[type="file"] {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: 1px dashed #9ca3af;
+      border-radius: 12px;
+      background: #f9fafb;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-weight: 700;
+      color: #374151;
+    }
+
+    select,
+    textarea,
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: white;
+      color: #1f2937;
+    }
+
+    textarea {
+      min-height: 72px;
+      resize: vertical;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .secondary {
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    img {
+      display: none;
+      max-width: 100%;
+      max-height: 420px;
+      border-radius: 14px;
+      border: 1px solid #e5e7eb;
+      object-fit: contain;
+      background: #f3f4f6;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f9fafb;
+      color: #374151;
+      font-size: 14px;
+    }
+
+    td[contenteditable="true"] {
+      background: #fffdf2;
+      outline-color: #f59e0b;
+    }
+
+    .status {
+      min-height: 24px;
+      margin-top: 12px;
+      font-weight: 700;
+    }
+
+    .error {
+      color: #b91c1c;
+    }
+
+    .ok {
+      color: #047857;
+    }
+
+    .empty {
+      color: #6b7280;
+      padding: 18px;
+      border: 1px dashed #d1d5db;
+      border-radius: 12px;
+      background: #f9fafb;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .full {
+      grid-column: 1 / -1;
+    }
+
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .recipe-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 18px;
+      background: #ffffff;
+    }
+
+    .recipe-card h3 {
+      margin: 0 0 8px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .badge {
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .missing {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    @media (max-width: 800px) {
+      body {
+        padding: 16px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel">
+      <h1>냉장고 재료 인식</h1>
+      <p>냉장고 사진을 업로드하면 OpenRouter의 <strong id="visionModelLabel">설정된 이미지 인식 모델</strong>로 식재료를 추출합니다.</p>
+      <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp">
+      <div class="actions">
+        <button id="recognizeButton" disabled>재료 인식하기</button>
+        <button id="addButton" class="secondary" type="button">재료 직접 추가</button>
+        <button id="nextButton" class="secondary" type="button">2단계로 전달 데이터 보기</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>이미지 미리보기</h2>
+        <p id="previewHint" class="empty">아직 선택된 이미지가 없습니다.</p>
+        <img id="preview" alt="업로드한 냉장고 이미지 미리보기">
+      </div>
+
+      <div class="panel">
+        <h2>인식된 재료</h2>
+        <div id="resultArea" class="empty">재료 인식 결과가 여기에 표시됩니다.</div>
+      </div>
+    </section>
+
+    <section id="recipeSection" class="panel">
+      <h2>2단계: 재료 기반 레시피 추천</h2>
+      <p>1단계에서 확정한 재료와 조리 조건을 바탕으로 OpenRouter의 <strong id="recipeModelLabel">설정된 레시피 모델</strong>이 레시피를 생성합니다.</p>
+      <div id="ingredientSummary" class="empty">아직 확정된 재료가 없습니다. 1단계에서 재료를 인식하거나 직접 추가해 주세요.</div>
+
+      <div class="form-grid" style="margin-top: 16px;">
+        <label>
+          인원 수
+          <input id="servingsInput" type="number" min="1" max="10" value="1">
+        </label>
+        <label>
+          조리 가능 시간
+          <select id="timeInput">
+            <option value="">상관없음</option>
+            <option value="10">10분 이내</option>
+            <option value="20">20분 이내</option>
+            <option value="30">30분 이내</option>
+            <option value="60">60분 이내</option>
+          </select>
+        </label>
+        <label>
+          난이도
+          <select id="difficultyInput">
+            <option value="">상관없음</option>
+            <option value="쉬움">쉬움</option>
+            <option value="보통">보통</option>
+            <option value="어려움">어려움</option>
+          </select>
+        </label>
+        <label>
+          선호 음식 종류
+          <input id="cuisineInput" type="text" placeholder="예: 한식, 간단식">
+        </label>
+        <label>
+          매운맛 선호도
+          <select id="spicyInput">
+            <option value="">상관없음</option>
+            <option value="안 매움">안 매움</option>
+            <option value="보통">보통</option>
+            <option value="매움">매움</option>
+          </select>
+        </label>
+        <label>
+          추가 구매 허용
+          <select id="shoppingInput">
+            <option value="false">가능하면 냉장고 재료만</option>
+            <option value="true">부족한 재료 구매 가능</option>
+          </select>
+        </label>
+        <label class="full">
+          제외할 재료
+          <textarea id="excludedInput" placeholder="예: 고수, 오이"></textarea>
+        </label>
+        <label class="full">
+          알레르기 정보
+          <textarea id="allergyInput" placeholder="예: 땅콩, 새우"></textarea>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="recipeButton" type="button">레시피 추천받기</button>
+      </div>
+      <div id="recipeStatus" class="status"></div>
+    </section>
+
+    <section class="panel">
+      <h2>추천 레시피</h2>
+      <div id="recipeArea" class="empty">추천 레시피가 여기에 표시됩니다.</div>
+    </section>
+  </main>
+
+  <script>
+    const imageInput = document.querySelector("#imageInput");
+    const recognizeButton = document.querySelector("#recognizeButton");
+    const addButton = document.querySelector("#addButton");
+    const nextButton = document.querySelector("#nextButton");
+    const recipeButton = document.querySelector("#recipeButton");
+    const statusBox = document.querySelector("#status");
+    const recipeStatusBox = document.querySelector("#recipeStatus");
+    const preview = document.querySelector("#preview");
+    const previewHint = document.querySelector("#previewHint");
+    const resultArea = document.querySelector("#resultArea");
+    const visionModelLabel = document.querySelector("#visionModelLabel");
+    const recipeModelLabel = document.querySelector("#recipeModelLabel");
+    const recipeSection = document.querySelector("#recipeSection");
+    const ingredientSummary = document.querySelector("#ingredientSummary");
+    const recipeArea = document.querySelector("#recipeArea");
+    const servingsInput = document.querySelector("#servingsInput");
+    const timeInput = document.querySelector("#timeInput");
+    const difficultyInput = document.querySelector("#difficultyInput");
+    const cuisineInput = document.querySelector("#cuisineInput");
+    const spicyInput = document.querySelector("#spicyInput");
+    const shoppingInput = document.querySelector("#shoppingInput");
+    const excludedInput = document.querySelector("#excludedInput");
+    const allergyInput = document.querySelector("#allergyInput");
+
+    let imageDataUrl = "";
+    let ingredients = [];
+    let unrecognizedItems = [];
+    let recipes = [];
+
+    async function loadConfig() {
+      try {
+        const response = await fetch("/api/config");
+        const data = await response.json();
+        if (!response.ok || !data.ok) return;
+        visionModelLabel.textContent = data.vision_model;
+        recipeModelLabel.textContent = data.recipe_model;
+      } catch {
+        // Keep fallback labels when config loading fails.
+      }
+    }
+
+    function setStatus(message, type = "") {
+      statusBox.textContent = message;
+      statusBox.className = `status ${type}`;
+    }
+
+    function setRecipeStatus(message, type = "") {
+      recipeStatusBox.textContent = message;
+      recipeStatusBox.className = `status ${type}`;
+    }
+
+    function renderResults() {
+      if (!ingredients.length && !unrecognizedItems.length) {
+        resultArea.className = "empty";
+        resultArea.textContent = "인식된 재료가 없습니다. 직접 추가할 수 있습니다.";
+        renderIngredientSummary();
+        return;
+      }
+
+      resultArea.className = "";
+      const rows = ingredients.map((item, index) => `
+        <tr>
+          <td contenteditable="true" data-index="${index}" data-field="name">${escapeHtml(item.name)}</td>
+          <td contenteditable="true" data-index="${index}" data-field="quantity">${escapeHtml(item.quantity || "")}</td>
+          <td contenteditable="true" data-index="${index}" data-field="confidence">${Number(item.confidence || 0).toFixed(2)}</td>
+          <td contenteditable="true" data-index="${index}" data-field="notes">${escapeHtml(item.notes || "")}</td>
+          <td><button class="secondary" type="button" data-remove="${index}">삭제</button></td>
+        </tr>
+      `).join("");
+
+      const unknown = unrecognizedItems.length
+        ? `<p><strong>확실하지 않은 항목:</strong> ${unrecognizedItems.map(escapeHtml).join(", ")}</p>`
+        : "";
+
+      resultArea.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>재료명</th>
+              <th>추정 수량</th>
+              <th>신뢰도</th>
+              <th>비고</th>
+              <th>작업</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        ${unknown}
+      `;
+      renderIngredientSummary();
+    }
+
+    function renderIngredientSummary() {
+      if (!ingredients.length) {
+        ingredientSummary.className = "empty";
+        ingredientSummary.textContent = "아직 확정된 재료가 없습니다. 1단계에서 재료를 인식하거나 직접 추가해 주세요.";
+        return;
+      }
+
+      ingredientSummary.className = "";
+      ingredientSummary.innerHTML = `
+        <div class="badges">
+          ${ingredients.map((item) => `<span class="badge">${escapeHtml(item.name)}${item.quantity ? ` · ${escapeHtml(item.quantity)}` : ""}</span>`).join("")}
+        </div>
+      `;
+    }
+
+    function getRecipeConditions() {
+      return {
+        servings: Number(servingsInput.value) || 1,
+        cooking_time_minutes: timeInput.value ? Number(timeInput.value) : "",
+        difficulty: difficultyInput.value,
+        favorite_cuisine: cuisineInput.value.trim(),
+        spicy_preference: spicyInput.value,
+        allow_additional_purchase: shoppingInput.value === "true",
+        excluded_ingredients: excludedInput.value.trim(),
+        allergies: allergyInput.value.trim(),
+      };
+    }
+
+    function renderRecipes() {
+      if (!recipes.length) {
+        recipeArea.className = "empty";
+        recipeArea.textContent = "추천 레시피가 없습니다.";
+        return;
+      }
+
+      recipeArea.className = "recipe-grid";
+      recipeArea.innerHTML = recipes.map((recipe, index) => {
+        const missing = recipe.missing_ingredients || [];
+        return `
+          <article class="recipe-card">
+            <h3>${escapeHtml(recipe.title)}</h3>
+            <p>${escapeHtml(recipe.summary || "")}</p>
+            <div class="badges">
+              <span class="badge">${Number(recipe.cooking_time_minutes || 0)}분</span>
+              <span class="badge">${escapeHtml(recipe.difficulty || "난이도 미정")}</span>
+              <span class="badge">${Number(recipe.servings || 1)}인분</span>
+            </div>
+            <p><strong>사용 재료:</strong> ${(recipe.available_ingredients || []).map(escapeHtml).join(", ") || "없음"}</p>
+            <p><strong>부족한 재료:</strong> ${missing.length ? missing.map((item) => `<span class="badge missing">${escapeHtml(item)}</span>`).join(" ") : "없음"}</p>
+            <details>
+              <summary>조리법 보기</summary>
+              <ol>${(recipe.steps || []).map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+              ${(recipe.tips || []).length ? `<p><strong>팁:</strong> ${(recipe.tips || []).map(escapeHtml).join(" ")}</p>` : ""}
+            </details>
+            <div class="actions">
+              <button class="secondary" type="button" data-save-recipe="${index}">3단계 저장 대상으로 선택</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+      imageDataUrl = "";
+      recognizeButton.disabled = true;
+
+      if (!file) {
+        preview.style.display = "none";
+        previewHint.style.display = "block";
+        return;
+      }
+
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        setStatus("JPG, PNG, WEBP 이미지만 업로드할 수 있습니다.", "error");
+        imageInput.value = "";
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        setStatus("이미지 크기는 10MB 이하여야 합니다.", "error");
+        imageInput.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        imageDataUrl = reader.result;
+        preview.src = imageDataUrl;
+        preview.style.display = "block";
+        previewHint.style.display = "none";
+        recognizeButton.disabled = false;
+        setStatus("이미지가 준비되었습니다.", "ok");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    recognizeButton.addEventListener("click", async () => {
+      if (!imageDataUrl) {
+        setStatus("먼저 이미지를 선택해 주세요.", "error");
+        return;
+      }
+
+      recognizeButton.disabled = true;
+      setStatus("OpenRouter API로 재료를 인식하는 중입니다...");
+
+      try {
+        const response = await fetch("/api/recognize", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({image_data_url: imageDataUrl}),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(formatApiError(data));
+        }
+        ingredients = data.analysis.ingredients || [];
+        unrecognizedItems = data.analysis.unrecognized_items || [];
+        recipes = [];
+        renderResults();
+        renderRecipes();
+        setStatus(`재료 ${ingredients.length}개를 인식했습니다. 필요하면 표에서 바로 수정하세요.`, "ok");
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        recognizeButton.disabled = false;
+      }
+    });
+
+    resultArea.addEventListener("input", (event) => {
+      const cell = event.target.closest("[contenteditable]");
+      if (!cell) return;
+      const index = Number(cell.dataset.index);
+      const field = cell.dataset.field;
+      const value = cell.textContent.trim();
+      ingredients[index][field] = field === "confidence" ? Number(value) || 0 : value;
+      renderIngredientSummary();
+    });
+
+    resultArea.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove]");
+      if (!button) return;
+      ingredients.splice(Number(button.dataset.remove), 1);
+      renderResults();
+    });
+
+    addButton.addEventListener("click", () => {
+      ingredients.push({name: "새 재료", quantity: "", confidence: 1, notes: "수동 추가"});
+      renderResults();
+      setStatus("재료를 직접 추가했습니다. 표에서 내용을 수정하세요.", "ok");
+    });
+
+    nextButton.addEventListener("click", () => {
+      renderIngredientSummary();
+      recipeSection.scrollIntoView({behavior: "smooth", block: "start"});
+      setRecipeStatus("1단계 재료가 2단계 입력으로 준비되었습니다.", "ok");
+    });
+
+    recipeButton.addEventListener("click", async () => {
+      const validIngredients = ingredients.filter((item) => item.name && item.name.trim());
+      if (!validIngredients.length) {
+        setRecipeStatus("먼저 1단계에서 재료를 인식하거나 직접 추가해 주세요.", "error");
+        return;
+      }
+
+      recipeButton.disabled = true;
+      setRecipeStatus("OpenRouter API로 레시피를 생성하는 중입니다...");
+
+      try {
+        const response = await fetch("/api/recipes", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            ingredients: validIngredients,
+            conditions: getRecipeConditions(),
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(formatApiError(data));
+        }
+        recipes = data.recipe_result.recipes || [];
+        renderRecipes();
+        setRecipeStatus(`추천 레시피 ${recipes.length}개를 생성했습니다.`, "ok");
+      } catch (error) {
+        setRecipeStatus(error.message, "error");
+      } finally {
+        recipeButton.disabled = false;
+      }
+    });
+
+    recipeArea.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-save-recipe]");
+      if (!button) return;
+      const recipe = recipes[Number(button.dataset.saveRecipe)];
+      alert(JSON.stringify({selected_recipe: recipe, source_ingredients: ingredients}, null, 2));
+    });
+
+    function formatApiError(data) {
+      if (!data) return "API 호출 중 오류가 발생했습니다.";
+      if (typeof data.error === "string") return data.error;
+      if (data.error?.error?.metadata?.raw) return data.error.error.metadata.raw;
+      if (data.error?.error?.message) return data.error.error.message;
+      return JSON.stringify(data.error || data);
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>
